@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>6024 Settings (desktop)</title>
+<style>
+  body { font-family: -apple-system, sans-serif; background: #1e1e22; color: #eee;
+         display: flex; justify-content: center; padding: 24px; }
+  .card { background: #2a2a30; border-radius: 12px; padding: 24px 28px; width: 360px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #999; font-size: 12px; margin: 0 0 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+       color: #f60; margin: 18px 0 8px; }
+  details.sub { margin: 2px 0; }
+  details.sub > summary { cursor: pointer; list-style: none; user-select: none;
+    font-size: 13px; color: #ccc; background: #34343c; border-radius: 6px;
+    padding: 6px 10px; margin: 8px 0 2px; }
+  details.sub > summary::-webkit-details-marker { display: none; }
+  details.sub > summary::before { content: '▸ '; color: #f60; }
+  details.sub[open] > summary::before { content: '▾ '; }
+  details.sub > summary:hover { background: #3c3c46; }
+  details.sub details.sub { margin-left: 14px; }
+  details.sub details.sub > summary { background: #2c2c34; }
+  .row { display: flex; justify-content: space-between; align-items: center;
+         padding: 6px 0; gap: 8px; }
+  .row .spacer { flex: 1; }
+  label { font-size: 14px; }
+  input[type="time"], input[type="text"] {
+    background: #1e1e22; color: #eee; border: 1px solid #444;
+    border-radius: 6px; padding: 4px 8px; width: 110px; }
+  input[type="number"] {
+    background: #1e1e22; color: #eee; border: 1px solid #444;
+    border-radius: 6px; padding: 4px 8px; width: 60px; }
+  /* Clay-style color picker: pill swatch opens an overlay with the
+     64-color Pebble palette in Clay's diamond layout */
+  button.swatch { width: 52px; height: 26px; border-radius: 13px; border: none;
+    padding: 0; cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 1px 3px rgba(0,0,0,.4); }
+  .row.color-row { cursor: pointer; }
+  .row.color-row:hover label { color: #fff; }
+  #pickerOverlay { position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.65); display: none;
+    align-items: center; justify-content: center; padding: 24px;
+    opacity: 0; transition: opacity 100ms ease-in; }
+  #pickerOverlay.show { display: flex; opacity: 1; }
+  #pickerPanel { background: #2a2a30; border-radius: 12px; padding: 14px;
+    width: 100%; max-width: 340px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  #pickerGrid { display: grid; grid-template-columns: repeat(9, 1fr); }
+  #pickerGrid .color-box { aspect-ratio: 1; cursor: pointer; }
+  #pickerGrid .color-box.empty { cursor: default; pointer-events: none; }
+  #pickerGrid .color-box.rounded-tl { border-top-left-radius: 8px; }
+  #pickerGrid .color-box.rounded-tr { border-top-right-radius: 8px; }
+  #pickerGrid .color-box.rounded-bl { border-bottom-left-radius: 8px; }
+  #pickerGrid .color-box.rounded-br { border-bottom-right-radius: 8px; }
+  #pickerGrid .color-box.selected { transform: scale(1.18); border-radius: 5px;
+    box-shadow: #111 0 0 5px; position: relative; z-index: 2; }
+  input[type="checkbox"] { transform: scale(1.3); }
+  select.icon-pick { background: #1e1e22; color: #eee; border: 1px solid #444;
+    border-radius: 6px; padding: 4px 6px; font-size: 18px; width: 70px; }
+  select.comp { background: #1e1e22; color: #eee; border: 1px solid #444;
+    border-radius: 6px; padding: 4px 6px; font-size: 13px; width: 130px; }
+  .remove { background: none; border: none; color: #777; font-size: 15px;
+            cursor: pointer; width: 22px; padding: 0; }
+  .remove:hover { color: #f66; }
+  #addRow { width: 100%; margin-top: 6px; padding: 6px; font-size: 13px;
+            background: none; border: 1px dashed #555; color: #999;
+            border-radius: 6px; cursor: pointer; }
+  #addRow:hover { border-color: #f60; color: #f60; }
+  #resetBtn { width: 100%; margin-bottom: 6px; padding: 6px; font-size: 12px;
+              background: none; border: 1px solid #555; color: #999;
+              border-radius: 6px; cursor: pointer; }
+  #resetBtn:hover { border-color: #f66; color: #f66; }
+  .foot { position: sticky; bottom: 0; margin: 20px -28px -24px;
+          padding: 12px 28px 14px; background: #2a2a30;
+          border-radius: 0 0 12px 12px;
+          box-shadow: 0 -10px 14px -10px rgba(0,0,0,.6); }
+  button.save { width: 100%; padding: 10px; font-size: 15px;
+                background: #f60; color: #fff; border: none; border-radius: 8px;
+                cursor: pointer; }
+  button.save:hover { background: #f81; }
+  #status { font-size: 12px; color: #999; margin: 8px 0 0; text-align: center;
+            min-height: 15px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>6024 Settings</h1>
+  <p class="sub">Desktop config page &mdash; submits straight to the emulator.</p>
+  <button type="button" id="resetBtn">Reset everything to defaults</button>
+
+  <h2>Appearance</h2>
+  <details class="sub"><summary>Data info</summary>
+  <details class="sub"><summary>Colors</summary>
+  <p class="sub" style="margin:0 0 6px">Shared by the top, bottom, left and right data panels.</p>
+  <div class="row"><label for="dataBg">Background (over empty track)</label>
+    <button type="button" class="swatch" id="dataBg" value="#000000"></button></div>
+  <div class="row"><label for="dataBorder">Outline (over empty track)</label>
+    <button type="button" class="swatch" id="dataBorder" value="#FFFFFF"></button></div>
+  <div class="row"><label for="dataText">Text (over empty track)</label>
+    <button type="button" class="swatch" id="dataText" value="#FFFFFF"></button></div>
+  <div class="row"><label for="dataActiveBg">Background (over progress)</label>
+    <button type="button" class="swatch" id="dataActiveBg" value="#000000"></button></div>
+  <div class="row"><label for="dataActiveBorder">Outline (over progress)</label>
+    <button type="button" class="swatch" id="dataActiveBorder" value="#FFFFFF"></button></div>
+  <div class="row"><label for="dataActiveText">Text (over progress)</label>
+    <button type="button" class="swatch" id="dataActiveText" value="#FFFFFF"></button></div>
+  </details>
+  <details class="sub"><summary>Top</summary>
+  <div class="row"><label for="topComp">Top data</label>
+    <select class="comp" id="topComp">
+      <option value="0" selected>Weather</option>
+      <option value="1">Day &amp; date</option>
+      <option value="2">Month &amp; year</option>
+      <option value="3">Steps today</option>
+      <option value="4">Hidden</option>
+    </select></div>
+  <div id="topDataPosWrap">
+    <div class="row"><label for="topDataPos">Top data location</label>
+      <select class="comp" id="topDataPos">
+        <option value="0" selected>Above time</option>
+        <option value="1">Top-left edge</option>
+        <option value="2">Top edge</option>
+      </select></div>
+    <div id="topPanelExtras">
+      <div class="row"><label for="topDataSmart">Smart move (dodge progress edge)</label>
+        <input type="checkbox" id="topDataSmart" checked></div>
+    </div>
+  </div>
+  </details>
+  <details class="sub"><summary>Left</summary>
+  <div class="row"><label for="leftComp">Left data</label>
+    <select class="comp" id="leftComp">
+      <option value="0">Weather</option>
+      <option value="1">Day &amp; date</option>
+      <option value="2">Month &amp; year</option>
+      <option value="3">Steps today</option>
+      <option value="4" selected>Hidden</option>
+    </select></div>
+  <div id="leftDataPosWrap">
+    <div class="row"><label for="leftDataPos">Left data location</label>
+      <select class="comp" id="leftDataPos">
+        <option value="0" selected>Off</option>
+        <option value="1">Left edge</option>
+        <option value="2">Bottom-left edge</option>
+      </select></div>
+    <div id="leftPanelExtras">
+      <div class="row"><label for="leftDataSmart">Smart move (dodge progress edge)</label>
+        <input type="checkbox" id="leftDataSmart" checked></div>
+    </div>
+  </div>
+  </details>
+  <details class="sub"><summary>Right</summary>
+  <div class="row"><label for="rightComp">Right data</label>
+    <select class="comp" id="rightComp">
+      <option value="0">Weather</option>
+      <option value="1">Day &amp; date</option>
+      <option value="2">Month &amp; year</option>
+      <option value="3">Steps today</option>
+      <option value="4" selected>Hidden</option>
+    </select></div>
+  <div id="rightDataPosWrap">
+    <div class="row"><label for="rightDataPos">Right data location</label>
+      <select class="comp" id="rightDataPos">
+        <option value="0" selected>Off</option>
+        <option value="1">Top-right edge</option>
+        <option value="2">Right edge</option>
+      </select></div>
+    <div id="rightPanelExtras">
+      <div class="row"><label for="rightDataSmart">Smart move (dodge progress edge)</label>
+        <input type="checkbox" id="rightDataSmart" checked></div>
+    </div>
+  </div>
+  </details>
+  <details class="sub"><summary>Bottom</summary>
+  <div class="row"><label for="bottomComp">Bottom data</label>
+    <select class="comp" id="bottomComp">
+      <option value="0">Weather</option>
+      <option value="1" selected>Day &amp; date</option>
+      <option value="2">Month &amp; year</option>
+      <option value="3">Steps today</option>
+      <option value="4">Hidden</option>
+    </select></div>
+  <div id="bottomDataPosWrap">
+    <div class="row"><label for="bottomDataPos">Bottom data location</label>
+      <select class="comp" id="bottomDataPos">
+        <option value="0" selected>Below time</option>
+        <option value="1">Bottom-right edge</option>
+        <option value="2">Bottom edge</option>
+      </select></div>
+    <div id="bottomPanelExtras">
+      <div class="row"><label for="bottomDataSmart">Smart move (dodge progress edge)</label>
+        <input type="checkbox" id="bottomDataSmart" checked></div>
+    </div>
+  </div>
+  </details>
+  </details>
+  <details class="sub"><summary>Other</summary>
+  <div class="row"><label for="bgColor">Background color</label>
+    <button type="button" class="swatch" id="bgColor" value="#000000"></button></div>
+  <div class="row"><label for="centerColor">Center color</label>
+    <button type="button" class="swatch" id="centerColor" value="#000000"></button></div>
+  <div class="row"><label for="textColor">Text color</label>
+    <button type="button" class="swatch" id="textColor" value="#FFFFFF"></button></div>
+  <div class="row"><label for="showTime">Time digits</label>
+    <select class="comp" id="showTime">
+      <option value="1" selected>Full</option>
+      <option value="2">Hour only</option>
+      <option value="3">Minutes only</option>
+      <option value="4">Seconds only</option>
+      <option value="0">Hidden</option>
+    </select></div>
+  <div id="timeFontRow">
+    <div class="row"><label for="timeFontSize">Time font size</label>
+      <select class="comp" id="timeFontSize">
+        <option value="0">X-Small</option>
+        <option value="1">Small</option>
+        <option value="2" selected>Normal</option>
+        <option value="3">Large</option>
+        <option value="4">X-Large</option>
+      </select></div>
+  </div>
+  <div id="timeDigitExtras">
+    <div class="row"><label for="hourTextColor">Hour text color</label>
+      <button type="button" class="swatch" id="hourTextColor" value="#FF5500"></button></div>
+    <div class="row"><label for="hour24">24-hour hour digit</label>
+      <input type="checkbox" id="hour24"></div>
+  </div>
+  <div class="row"><label for="gapAmount">Gap amount (px between rings)</label>
+    <select class="comp" id="gapAmount">
+      <option value="0">0</option>
+      <option value="1">1</option>
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+    </select></div>
+  <div class="row"><label for="trackSwap">Swap hour/minute position</label>
+    <input type="checkbox" id="trackSwap"></div>
+  </details>
+
+  <h2>Hours</h2>
+  <details class="sub"><summary>Track</summary>
+    <div class="row"><label for="hourActive">Active (fill)</label>
+      <button type="button" class="swatch" id="hourActive" value="#FF5500"></button></div>
+    <div class="row"><label for="hourInactive">Inactive (track)</label>
+      <button type="button" class="swatch" id="hourInactive" value="#550000"></button></div>
+    <div class="row"><label for="twelveHour">Use 12 hour mode</label>
+      <input type="checkbox" id="twelveHour"></div>
+    <div id="noonTopWrap">
+      <div class="row"><label for="noonTop">Noon at top (off = midnight at top)</label>
+        <input type="checkbox" id="noonTop" checked></div>
+    </div>
+    <div class="row"><label for="hourWidth">Width (5&ndash;40 px)</label>
+      <input type="number" id="hourWidth" min="5" max="40" value="21"></div>
+    <div class="row"><label for="hourTrackType">Track type</label>
+      <select class="comp" id="hourTrackType">
+        <option value="0" selected>Solid</option>
+        <option value="1">Center line</option>
+        <option value="2">Inner line</option>
+        <option value="3">Outer line</option>
+        <option value="4">Hidden</option>
+      </select></div>
+    <div id="hourTrackLineExtras">
+      <div class="row"><label for="hourTrackLineW">Track width (1&ndash;10 px)</label>
+        <input type="number" id="hourTrackLineW" min="1" max="10" value="3"></div>
+    </div>
+  </details>
+  <details class="sub"><summary>Indicator</summary>
+    <div class="row"><label for="hourIndicator">Indicator</label>
+      <select class="comp" id="hourIndicator">
+        <option value="0" selected>Progress bar</option>
+        <option value="1">Progress bar inverted</option>
+        <option value="2">Retro bar</option>
+        <option value="3">Retro bar inverted</option>
+        <option value="4">Block</option>
+        <option value="5">Hand</option>
+        <option value="6">Diamond</option>
+        <option value="7">Circle</option>
+        <option value="8">Triangle</option>
+      </select></div>
+    <div class="row"><label for="hourSmooth">Smooth fill (creeps with minutes)</label>
+      <input type="checkbox" id="hourSmooth" checked></div>
+    <div id="hourIndLayerExtras">
+      <div class="row"><label for="hourIndAbove">Indicator above ticks</label>
+        <input type="checkbox" id="hourIndAbove" checked></div>
+    </div>
+    <div id="hourCornerExtras">
+      <div class="row"><label for="hourCornerRadius">Corner radius (0&ndash;15 px)</label>
+        <input type="number" id="hourCornerRadius" min="0" max="15" value="0"></div>
+    </div>
+    <div id="hourTrailExtras">
+      <div class="row"><label for="hourTrailLength">Trail length (0&ndash;400 px)</label>
+        <input type="number" id="hourTrailLength" min="0" max="400" value="0"></div>
+      <div class="row"><label for="hourTrailWidth">Trail width (1&ndash;30 px)</label>
+        <input type="number" id="hourTrailWidth" min="1" max="30" value="8"></div>
+      <div class="row"><label for="hourTrailTaper">Trail taper (to a point)</label>
+        <input type="checkbox" id="hourTrailTaper" checked></div>
+    </div>
+    <div class="row"><label for="showBadge">Hour badge on dial</label>
+      <input type="checkbox" id="showBadge" checked></div>
+    <div id="hourBadgeExtras">
+      <div class="row"><label for="hourBadgePos">Badge position</label>
+        <select class="comp" id="hourBadgePos">
+          <option value="1">Centered</option>
+          <option value="0" selected>Locked</option>
+          <option value="2">Inside edge</option>
+          <option value="3">Outside edge</option>
+        </select></div>
+      <div class="row"><label for="hourBadgeColor">Badge color</label>
+        <button type="button" class="swatch" id="hourBadgeColor" value="#FFFFFF"></button></div>
+      <div class="row"><label for="hourBadgeText">Badge text color</label>
+        <button type="button" class="swatch" id="hourBadgeText" value="#000000"></button></div>
+    </div>
+  </details>
+  <details class="sub"><summary>Tick marks</summary>
+    <div class="row"><label for="hourTicks">Tick marks</label>
+      <input type="checkbox" id="hourTicks" checked></div>
+    <div id="hourTickExtras">
+      <div class="row"><label for="hourTick">Tick marks color</label>
+        <button type="button" class="swatch" id="hourTick" value="#AA5500"></button></div>
+      <div class="row"><label for="hourMajorTicks">Major ticks (even hours)</label>
+        <input type="checkbox" id="hourMajorTicks" checked></div>
+      <div class="row"><label for="hourMinorTicks">Minor ticks (odd hours)</label>
+        <input type="checkbox" id="hourMinorTicks" checked></div>
+      <div class="row"><label for="hourTickPos">Tick mark position</label>
+        <select class="comp" id="hourTickPos">
+          <option value="0" selected>Inner</option>
+          <option value="1">Outer</option>
+          <option value="2">Center</option>
+        </select></div>
+      <div class="row"><label for="hourTickWidth">Tick width (1&ndash;5 px)</label>
+        <input type="number" id="hourTickWidth" min="1" max="5" value="3"></div>
+    </div>
+  </details>
+
+  <h2>Minutes</h2>
+  <details class="sub"><summary>Track</summary>
+    <div class="row"><label for="minActive">Active (fill)</label>
+      <button type="button" class="swatch" id="minActive" value="#FFFFFF"></button></div>
+    <div class="row"><label for="minInactive">Inactive (track)</label>
+      <button type="button" class="swatch" id="minInactive" value="#555555"></button></div>
+    <div class="row"><label for="minWidth">Width (5&ndash;40 px)</label>
+      <input type="number" id="minWidth" min="5" max="40" value="14"></div>
+    <div class="row"><label for="minTrackType">Track type</label>
+      <select class="comp" id="minTrackType">
+        <option value="0" selected>Solid</option>
+        <option value="1">Center line</option>
+        <option value="2">Inner line</option>
+        <option value="3">Outer line</option>
+        <option value="4">Hidden</option>
+      </select></div>
+    <div id="minTrackLineExtras">
+      <div class="row"><label for="minTrackLineW">Track width (1&ndash;10 px)</label>
+        <input type="number" id="minTrackLineW" min="1" max="10" value="3"></div>
+    </div>
+  </details>
+  <details class="sub"><summary>Indicator</summary>
+    <div class="row"><label for="minIndicator">Indicator</label>
+      <select class="comp" id="minIndicator">
+        <option value="0" selected>Progress bar</option>
+        <option value="1">Progress bar inverted</option>
+        <option value="2">Retro bar</option>
+        <option value="3">Retro bar inverted</option>
+        <option value="4">Block</option>
+        <option value="5">Hand</option>
+        <option value="6">Diamond</option>
+        <option value="7">Circle</option>
+        <option value="8">Triangle</option>
+      </select></div>
+    <div id="minIndLayerExtras">
+      <div class="row"><label for="minIndAbove">Indicator above ticks</label>
+        <input type="checkbox" id="minIndAbove" checked></div>
+    </div>
+    <div id="minCornerExtras">
+      <div class="row"><label for="minCornerRadius">Corner radius (0&ndash;15 px)</label>
+        <input type="number" id="minCornerRadius" min="0" max="15" value="0"></div>
+    </div>
+    <div id="minTrailExtras">
+      <div class="row"><label for="minTrailLength">Trail length (0&ndash;400 px)</label>
+        <input type="number" id="minTrailLength" min="0" max="400" value="0"></div>
+      <div class="row"><label for="minTrailWidth">Trail width (1&ndash;30 px)</label>
+        <input type="number" id="minTrailWidth" min="1" max="30" value="8"></div>
+      <div class="row"><label for="minTrailTaper">Trail taper (to a point)</label>
+        <input type="checkbox" id="minTrailTaper" checked></div>
+    </div>
+    <div class="row"><label for="minuteBadge">Minute badge on dial</label>
+      <input type="checkbox" id="minuteBadge"></div>
+    <div id="minBadgeExtras">
+      <div class="row"><label for="minBadgePos">Badge position</label>
+        <select class="comp" id="minBadgePos">
+          <option value="1">Centered</option>
+          <option value="0" selected>Locked</option>
+          <option value="2">Inside edge</option>
+          <option value="3">Outside edge</option>
+        </select></div>
+      <div class="row"><label for="minBadgeColor">Badge color</label>
+        <button type="button" class="swatch" id="minBadgeColor" value="#FF5500"></button></div>
+      <div class="row"><label for="minBadgeText">Badge text color</label>
+        <button type="button" class="swatch" id="minBadgeText" value="#000000"></button></div>
+    </div>
+  </details>
+  <details class="sub"><summary>Tick marks</summary>
+    <div class="row"><label for="minTicks">Tick marks</label>
+      <input type="checkbox" id="minTicks" checked></div>
+    <div id="minTickExtras">
+      <div class="row"><label for="minTick">Tick marks color</label>
+        <button type="button" class="swatch" id="minTick" value="#AAAAAA"></button></div>
+      <div class="row"><label for="minMajorTicks">Major ticks (quarters)</label>
+        <input type="checkbox" id="minMajorTicks" checked></div>
+      <div class="row"><label for="minMinorTicks">Minor ticks (5 min)</label>
+        <input type="checkbox" id="minMinorTicks" checked></div>
+      <div class="row"><label for="minMinuteTicks">Minute ticks</label>
+        <input type="checkbox" id="minMinuteTicks" checked></div>
+      <div class="row"><label for="minTickPos">Tick mark position</label>
+        <select class="comp" id="minTickPos">
+          <option value="0" selected>Outer</option>
+          <option value="1">Inner</option>
+          <option value="2">Center</option>
+        </select></div>
+      <div class="row"><label for="minTickWidth">Tick width (1&ndash;5 px)</label>
+        <input type="number" id="minTickWidth" min="1" max="5" value="3"></div>
+    </div>
+    <div class="row"><label for="topMarker">Top marker (00 triangle)</label>
+      <input type="checkbox" id="topMarker"></div>
+    <div id="topMarkerExtras">
+      <div class="row"><label for="topMarkerColor">Top marker color</label>
+        <button type="button" class="swatch" id="topMarkerColor" value="#AAAAAA"></button></div>
+    </div>
+  </details>
+
+  <h2>Complications</h2>
+  <details class="sub"><summary>Steps</summary>
+    <div class="row"><label for="showSteps">Steps (prior 12 hours)</label>
+      <input type="checkbox" id="showSteps" checked></div>
+    <div id="stepExtras">
+      <div class="row"><label for="stepColor">Step bar color</label>
+        <button type="button" class="swatch" id="stepColor" value="#FF0000"></button></div>
+      <div class="row"><label for="stepTarget">Daily step target</label>
+        <input type="number" id="stepTarget" min="1000" max="50000" step="500" value="10000"></div>
+    </div>
+  </details>
+  <details class="sub"><summary>Schedule</summary>
+    <div class="row"><label for="useSched">Use schedule markings</label>
+      <input type="checkbox" id="useSched" checked></div>
+    <div id="schedExtras">
+      <div class="row"><label for="pinColor">Pin color</label>
+        <button type="button" class="swatch" id="pinColor" value="#555555"></button></div>
+      <div class="row"><label for="pinIconColor">Pin icon color</label>
+        <button type="button" class="swatch" id="pinIconColor" value="#FFFFFF"></button></div>
+      <div class="row"><label for="invertPins">Pins inside the hour track</label>
+        <input type="checkbox" id="invertPins"></div>
+      <div id="schedRows"></div>
+      <button type="button" id="addRow">+ Add item</button>
+    </div>
+  </details>
+  <details class="sub"><summary>Location</summary>
+    <div class="row"><label for="sunArc">Sun arc (day/night ring)</label>
+      <input type="checkbox" id="sunArc" checked></div>
+    <div id="sunArcExtras">
+      <div class="row"><label for="sunArcWidth">Thickness (3&ndash;10 px)</label>
+        <input type="number" id="sunArcWidth" min="3" max="10" value="6"></div>
+      <div class="row"><label for="sunArcPos">Position</label>
+        <select class="comp" id="sunArcPos">
+          <option value="0" selected>Inside both tracks</option>
+          <option value="1">Between the tracks</option>
+          <option value="2">Outside both tracks</option>
+        </select></div>
+    </div>
+    <div class="row"><label for="usePhoneLoc">Use phone location</label>
+      <input type="checkbox" id="usePhoneLoc" checked></div>
+    <div id="manualLocExtras">
+      <div class="row"><label for="lat">Latitude</label>
+        <input type="text" id="lat" value="28.5384"></div>
+      <div class="row"><label for="lon">Longitude</label>
+        <input type="text" id="lon" value="-81.3789"></div>
+    </div>
+  </details>
+  <details class="sub"><summary>Weather</summary>
+    <div class="row"><label for="tempUnit">Fahrenheit (off = Celsius)</label>
+      <input type="checkbox" id="tempUnit" checked></div>
+    <div class="row"><label for="showRain">Rain forecast (next 12 hours)</label>
+      <input type="checkbox" id="showRain" checked></div>
+    <div id="rainExtras">
+      <div class="row"><label for="rainColor">Rain color</label>
+        <button type="button" class="swatch" id="rainColor" value="#55AAFF"></button></div>
+    </div>
+  </details>
+
+  <div class="foot">
+    <button class="save" id="save">Save to emulator</button>
+    <div id="status"></div>
+  </div>
+</div>
+
+<div id="pickerOverlay">
+  <div id="pickerPanel"><div id="pickerGrid"></div></div>
+</div>
+
+<script>
+  // Glyph ids shared with watchface.c prv_draw_glyph
+  var ICONS = [
+    ['⏰', 'alarm'], ['🍴', 'fork'], ['🍽️', 'fork & knife'],
+    ['🌙', 'moon'], ['☕', 'coffee'], ['💊', 'pill'],
+    ['🏋️', 'dumbbell'], ['💧', 'water'], ['❤️', 'heart'],
+    ['☀️', 'sun'], ['📖', 'book'], ['💼', 'work'],
+    ['🚲', 'bike'], ['🎵', 'music'], ['🐾', 'paw']
+  ];
+  var MAX_SCHEDULE = 8;
+  var schedRows = document.getElementById('schedRows');
+  var addBtn = document.getElementById('addRow');
+
+  function addSchedRow(iconId, time) {
+    if (schedRows.children.length >= MAX_SCHEDULE) { return; }
+    var row = document.createElement('div');
+    row.className = 'row sched';
+    var sel = document.createElement('select');
+    sel.className = 'icon-pick';
+    ICONS.forEach(function (icon, i) {
+      var opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = icon[0];
+      opt.title = icon[1];
+      sel.appendChild(opt);
+    });
+    sel.value = iconId;
+    var t = document.createElement('input');
+    t.type = 'time';
+    t.value = time;
+    var spacer = document.createElement('div');
+    spacer.className = 'spacer';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'remove';
+    x.textContent = '✕';
+    x.title = 'Remove this item';
+    x.addEventListener('click', function () {
+      row.remove();
+      updateAddBtn();
+    });
+    row.appendChild(sel);
+    row.appendChild(t);
+    row.appendChild(spacer);
+    row.appendChild(x);
+    schedRows.appendChild(row);
+    updateAddBtn();
+  }
+
+  function updateAddBtn() {
+    addBtn.disabled = schedRows.children.length >= MAX_SCHEDULE;
+    addBtn.textContent = addBtn.disabled
+      ? 'Maximum of ' + MAX_SCHEDULE + ' items'
+      : '+ Add item';
+  }
+
+  [[0, '07:00'], [1, '12:00'], [2, '18:00'], [3, '22:00']]
+    .forEach(function (d) { addSchedRow(d[0], d[1]); });
+
+  addBtn.addEventListener('click', function () { addSchedRow(0, '12:00'); });
+
+  // Clay-style color picker. PALETTE is Clay's COLOR layout: the watch's
+  // 64 colors arranged in the same diamond grid as the mobile config page
+  // (null = empty cell). Unlike the old native color input, this can only
+  // produce colors the watch can actually display.
+  var PALETTE = [
+    [null    , null    , '55ff00', 'aaff55', null    , 'ffff55', 'ffffaa', null    , null    ],
+    [null    , 'aaffaa', '55ff55', '00ff00', 'aaff00', 'ffff00', 'ffaa55', 'ffaaaa', null    ],
+    ['55ffaa', '00ff55', '00aa00', '55aa00', 'aaaa55', 'aaaa00', 'ffaa00', 'ff5500', 'ff5555'],
+    ['aaffff', '00ffaa', '00aa55', '55aa55', '005500', '555500', 'aa5500', 'ff0000', 'ff0055'],
+    [null    , '55aaaa', '00aaaa', '005555', 'ffffff', '000000', 'aa5555', 'aa0000', null    ],
+    ['55ffff', '00ffff', '00aaff', '0055aa', 'aaaaaa', '555555', '550000', 'aa0055', 'ff55aa'],
+    ['55aaff', '0055ff', '0000ff', '0000aa', '000055', '550055', 'aa00aa', 'ff00aa', 'ffaaff'],
+    [null    , '5555aa', '5555ff', '5500ff', '5500aa', 'aa00ff', 'ff00ff', 'ff55ff', null    ],
+    [null    , null    , null    , 'aaaaff', 'aa55ff', 'aa55aa', null    , null    , null    ]
+  ];
+  var pickerOverlay = document.getElementById('pickerOverlay');
+  var pickerGrid = document.getElementById('pickerGrid');
+  var pickerTarget = null;
+
+  PALETTE.forEach(function (paletteRow, i) {
+    paletteRow.forEach(function (color, j) {
+      var box = document.createElement('i');
+      box.className = 'color-box' + (color ? '' : ' empty');
+      if (color) {
+        box.dataset.value = color;
+        box.style.background = '#' + color;
+        // round the outer corners of the diamond, same rules as Clay
+        var row = PALETTE[i], above = PALETTE[i - 1], below = PALETTE[i + 1];
+        if ((i === 0 && j === 0) || (i === 0 && !row[j - 1]) ||
+            (!row[j - 1] && above && !above[j])) { box.classList.add('rounded-tl'); }
+        if ((i === 0 && !row[j + 1]) ||
+            (!row[j + 1] && above && !above[j])) { box.classList.add('rounded-tr'); }
+        if ((i === PALETTE.length - 1 && (j === 0 || !row[j - 1])) ||
+            (!row[j - 1] && below && !below[j])) { box.classList.add('rounded-bl'); }
+        if ((i === PALETTE.length - 1 && !row[j + 1]) ||
+            (!row[j + 1] && below && !below[j])) { box.classList.add('rounded-br'); }
+      }
+      pickerGrid.appendChild(box);
+    });
+  });
+
+  function refreshSwatches() {
+    Array.prototype.forEach.call(document.querySelectorAll('button.swatch'),
+      function (s) { s.style.background = s.value; });
+  }
+
+  function openPicker(swatch) {
+    pickerTarget = swatch;
+    var current = swatch.value.slice(1).toLowerCase();
+    Array.prototype.forEach.call(pickerGrid.children, function (box) {
+      box.classList.toggle('selected', box.dataset.value === current);
+    });
+    pickerOverlay.classList.add('show');
+  }
+
+  pickerGrid.addEventListener('click', function (ev) {
+    var color = ev.target.dataset && ev.target.dataset.value;
+    if (color && pickerTarget) {
+      pickerTarget.value = '#' + color;
+      pickerTarget.style.background = '#' + color;
+    }
+    pickerOverlay.classList.remove('show');
+    ev.stopPropagation();
+  });
+  pickerOverlay.addEventListener('click', function () {
+    pickerOverlay.classList.remove('show');
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { pickerOverlay.classList.remove('show'); }
+  });
+
+  // The whole row opens the picker, like tapping a color row in Clay
+  Array.prototype.forEach.call(document.querySelectorAll('button.swatch'),
+    function (swatch) {
+      var row = swatch.closest('.row');
+      row.classList.add('color-row');
+      row.addEventListener('click', function () { openPicker(swatch); });
+    });
+  refreshSwatches();
+
+  // Hide dependent controls when their feature is off (or, with invert,
+  // while it is on — e.g. manual coordinates under "Use phone location")
+  function bindVisibility(checkboxId, sectionId, invert) {
+    var box = document.getElementById(checkboxId);
+    var section = document.getElementById(sectionId);
+    function sync() {
+      section.style.display = (box.checked !== !!invert) ? '' : 'none';
+    }
+    box.addEventListener('change', sync);
+    sync();
+  }
+  bindVisibility('showSteps', 'stepExtras');
+  bindVisibility('showRain', 'rainExtras');
+  bindVisibility('useSched', 'schedExtras');
+  bindVisibility('hourTicks', 'hourTickExtras');
+  bindVisibility('minTicks', 'minTickExtras');
+  bindVisibility('sunArc', 'sunArcExtras');
+  bindVisibility('usePhoneLoc', 'manualLocExtras', true);
+  bindVisibility('twelveHour', 'noonTopWrap', true);
+  bindVisibility('showBadge', 'hourBadgeExtras');
+  bindVisibility('minuteBadge', 'minBadgeExtras');
+  bindVisibility('topMarker', 'topMarkerExtras');
+
+  // Show a section only while a select's value satisfies the predicate —
+  // the line width is meaningless for the solid track type, corner radius
+  // only applies to the progress bar, and the comet trail only to the
+  // moving indicator shapes
+  function bindSelectVisibility(selectId, sectionId, visibleWhen) {
+    var sel = document.getElementById(selectId);
+    var section = document.getElementById(sectionId);
+    function sync() {
+      section.style.display = visibleWhen(sel.value) ? '' : 'none';
+    }
+    sel.addEventListener('change', sync);
+    sync();
+  }
+  function isLine(v) { return ['1', '2', '3'].indexOf(v) >= 0; }
+  function isBar(v) { return v === '0' || v === '1'; }
+  function isShape(v) { return ['5', '6', '7', '8'].indexOf(v) >= 0; }
+  function hasHourDigit(v) { return v === '1' || v === '2'; }
+  function hasDigits(v) { return v !== '0'; }
+  function compShown(v) { return v !== '4'; }
+  function atEdge(v) { return v === '1' || v === '2'; }
+  bindSelectVisibility('hourTrackType', 'hourTrackLineExtras', isLine);
+  bindSelectVisibility('minTrackType', 'minTrackLineExtras', isLine);
+  bindSelectVisibility('showTime', 'timeDigitExtras', hasHourDigit);
+  bindSelectVisibility('showTime', 'timeFontRow', hasDigits);
+  bindSelectVisibility('topComp', 'topDataPosWrap', compShown);
+  bindSelectVisibility('bottomComp', 'bottomDataPosWrap', compShown);
+  bindSelectVisibility('topDataPos', 'topPanelExtras', atEdge);
+  bindSelectVisibility('bottomDataPos', 'bottomPanelExtras', atEdge);
+  bindSelectVisibility('leftComp', 'leftDataPosWrap', compShown);
+  bindSelectVisibility('rightComp', 'rightDataPosWrap', compShown);
+  bindSelectVisibility('leftDataPos', 'leftPanelExtras', atEdge);
+  bindSelectVisibility('rightDataPos', 'rightPanelExtras', atEdge);
+  bindSelectVisibility('hourIndicator', 'hourCornerExtras', isBar);
+  bindSelectVisibility('minIndicator', 'minCornerExtras', isBar);
+  bindSelectVisibility('hourIndicator', 'hourTrailExtras', isShape);
+  bindSelectVisibility('minIndicator', 'minTrailExtras', isShape);
+  bindSelectVisibility('hourIndicator', 'hourIndLayerExtras', isShape);
+  bindSelectVisibility('minIndicator', 'minIndLayerExtras', isShape);
+
+  // Prefill the form from the last save (served by settings-server.py),
+  // unless the reset button brought us here with ?defaults
+  var CHECKS = { NoonTop: 'noonTop', Hour24: 'hour24',
+    TopDataSmart: 'topDataSmart', BottomDataSmart: 'bottomDataSmart',
+    LeftDataSmart: 'leftDataSmart', RightDataSmart: 'rightDataSmart',
+    TrackSwap: 'trackSwap', ShowBadge: 'showBadge',
+    MinuteBadge: 'minuteBadge', TopMarker: 'topMarker', HourSmooth: 'hourSmooth',
+    HourTicks: 'hourTicks', MinuteTicks: 'minTicks',
+    ShowSunArc: 'sunArc', ShowRain: 'showRain',
+    ShowSteps: 'showSteps', UseSchedule: 'useSched', TempUnit: 'tempUnit',
+    UsePhoneLocation: 'usePhoneLoc', InvertPins: 'invertPins',
+    HourTrailTaper: 'hourTrailTaper', MinuteTrailTaper: 'minTrailTaper',
+    HourIndicatorAbove: 'hourIndAbove', MinuteIndicatorAbove: 'minIndAbove',
+    TwelveHourDial: 'twelveHour',
+    HourMajorTicks: 'hourMajorTicks', HourMinorTicks: 'hourMinorTicks',
+    MinuteMajorTicks: 'minMajorTicks', MinuteMinorTicks: 'minMinorTicks',
+    MinuteMinuteTicks: 'minMinuteTicks' };
+  var COLORS = { BackgroundColor: 'bgColor', CenterColor: 'centerColor',
+    TextColor: 'textColor', HourTextColor: 'hourTextColor',
+    HourActiveColor: 'hourActive', HourInactiveColor: 'hourInactive',
+    HourTickColor: 'hourTick', MinuteActiveColor: 'minActive',
+    MinuteInactiveColor: 'minInactive', MinuteTickColor: 'minTick',
+    RainColor: 'rainColor', StepColor: 'stepColor', PinColor: 'pinColor',
+    HourBadgeColor: 'hourBadgeColor', HourBadgeTextColor: 'hourBadgeText',
+    MinuteBadgeColor: 'minBadgeColor', MinuteBadgeTextColor: 'minBadgeText',
+    PinIconColor: 'pinIconColor', TopMarkerColor: 'topMarkerColor',
+    DataBgColor: 'dataBg', DataBorderColor: 'dataBorder',
+    DataTextColor: 'dataText', DataActiveBgColor: 'dataActiveBg',
+    DataActiveBorderColor: 'dataActiveBorder',
+    DataActiveTextColor: 'dataActiveText' };
+  var VALUES = { HourWidth: 'hourWidth', MinuteWidth: 'minWidth',
+    StepTarget: 'stepTarget', TopComp: 'topComp', BottomComp: 'bottomComp',
+    HourIndicator: 'hourIndicator', MinuteIndicator: 'minIndicator',
+    HourTrackType: 'hourTrackType', MinuteTrackType: 'minTrackType',
+    HourTickPos: 'hourTickPos', MinuteTickPos: 'minTickPos',
+    HourBadgePos: 'hourBadgePos', MinuteBadgePos: 'minBadgePos',
+    HourTickWidth: 'hourTickWidth', MinuteTickWidth: 'minTickWidth',
+    HourTrackWidth: 'hourTrackLineW', MinuteTrackWidth: 'minTrackLineW',
+    HourCornerRadius: 'hourCornerRadius', MinuteCornerRadius: 'minCornerRadius',
+    HourTrailLength: 'hourTrailLength', MinuteTrailLength: 'minTrailLength',
+    HourTrailWidth: 'hourTrailWidth', MinuteTrailWidth: 'minTrailWidth',
+    SunArcWidth: 'sunArcWidth', SunArcPos: 'sunArcPos', ShowTime: 'showTime',
+    TimeFontSize: 'timeFontSize',
+    TopDataPos: 'topDataPos', BottomDataPos: 'bottomDataPos',
+    LeftComp: 'leftComp', RightComp: 'rightComp',
+    LeftDataPos: 'leftDataPos', RightDataPos: 'rightDataPos',
+    GapAmount: 'gapAmount', Latitude: 'lat', Longitude: 'lon' };
+
+  function applySaved(s) {
+    // saves from before the dropdown recorded ShowTime as a boolean
+    if (typeof s.ShowTime === 'boolean') { s.ShowTime = s.ShowTime ? 1 : 0; }
+    Object.keys(CHECKS).forEach(function (k) {
+      if (k in s) { document.getElementById(CHECKS[k]).checked = !!s[k]; }
+    });
+    Object.keys(COLORS).forEach(function (k) {
+      if (typeof s[k] === 'number') {
+        document.getElementById(COLORS[k]).value =
+          '#' + s[k].toString(16).padStart(6, '0');
+      }
+    });
+    Object.keys(VALUES).forEach(function (k) {
+      if (k in s) { document.getElementById(VALUES[k]).value = s[k]; }
+    });
+    if (typeof s.Schedule === 'string') {
+      schedRows.innerHTML = '';
+      s.Schedule.split(',').forEach(function (seg) {
+        var parts = seg.split('@');
+        if (parts.length === 2) { addSchedRow(parseInt(parts[0], 10), parts[1]); }
+      });
+      updateAddBtn();
+    }
+    ['showSteps', 'showRain', 'useSched', 'hourTicks', 'minTicks', 'sunArc',
+     'usePhoneLoc', 'hourTrackType', 'minTrackType', 'hourIndicator',
+     'minIndicator', 'twelveHour', 'showBadge', 'minuteBadge', 'showTime',
+     'topMarker', 'topComp', 'bottomComp', 'topDataPos', 'bottomDataPos',
+     'leftComp', 'rightComp', 'leftDataPos', 'rightDataPos']
+      .forEach(function (id) {
+        document.getElementById(id).dispatchEvent(new Event('change'));
+      });
+    refreshSwatches();
+  }
+
+  if (location.protocol.indexOf('http') === 0 &&
+      location.search.indexOf('defaults') === -1) {
+    fetch('/last').then(function (r) { return r.json(); })
+      .then(applySaved).catch(function () {});
+  }
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    location.href = '/?defaults=1';
+  });
+
+  // Served by settings-server.py: saves go to the same origin via fetch, so
+  // the page stays put with the current values instead of navigating to a
+  // "Saved" page. return_to keeps the legacy emu-app-config navigation flow.
+  var params = new URLSearchParams(location.search);
+  var returnTo = params.get('return_to');
+  var canSave = !!returnTo || location.protocol.indexOf('http') === 0;
+  if (!canSave) {
+    document.getElementById('status').textContent =
+      'Open this page via ./settings-server.sh at http://localhost:8624/';
+  }
+  document.getElementById('save').addEventListener('click', function () {
+    var schedule = Array.prototype.map.call(
+      schedRows.querySelectorAll('.sched'),
+      function (row) {
+        return row.querySelector('select').value + '@' +
+               row.querySelector('input[type=time]').value;
+      }).join(',');
+    function colorOf(id) {
+      return parseInt(document.getElementById(id).value.slice(1), 16);
+    }
+    var payload = {
+      BackgroundColor: colorOf('bgColor'),
+      CenterColor: colorOf('centerColor'),
+      TextColor: colorOf('textColor'),
+      HourTextColor: colorOf('hourTextColor'),
+      HourActiveColor: colorOf('hourActive'),
+      HourInactiveColor: colorOf('hourInactive'),
+      HourTickColor: colorOf('hourTick'),
+      MinuteActiveColor: colorOf('minActive'),
+      MinuteInactiveColor: colorOf('minInactive'),
+      MinuteTickColor: colorOf('minTick'),
+      HourSmooth: document.getElementById('hourSmooth').checked,
+      HourTicks: document.getElementById('hourTicks').checked,
+      MinuteTicks: document.getElementById('minTicks').checked,
+      HourWidth: Math.min(40, Math.max(5, parseInt(document.getElementById('hourWidth').value, 10) || 21)),
+      MinuteWidth: Math.min(40, Math.max(5, parseInt(document.getElementById('minWidth').value, 10) || 14)),
+      PinColor: colorOf('pinColor'),
+      PinIconColor: colorOf('pinIconColor'),
+      Hour24: document.getElementById('hour24').checked,
+      ShowTime: parseInt(document.getElementById('showTime').value, 10),
+      TimeFontSize: parseInt(document.getElementById('timeFontSize').value, 10),
+      ShowRain: document.getElementById('showRain').checked,
+      TopComp: parseInt(document.getElementById('topComp').value, 10),
+      BottomComp: parseInt(document.getElementById('bottomComp').value, 10),
+      TopDataPos: parseInt(document.getElementById('topDataPos').value, 10),
+      BottomDataPos: parseInt(document.getElementById('bottomDataPos').value, 10),
+      TopDataSmart: document.getElementById('topDataSmart').checked,
+      BottomDataSmart: document.getElementById('bottomDataSmart').checked,
+      LeftComp: parseInt(document.getElementById('leftComp').value, 10),
+      RightComp: parseInt(document.getElementById('rightComp').value, 10),
+      LeftDataPos: parseInt(document.getElementById('leftDataPos').value, 10),
+      RightDataPos: parseInt(document.getElementById('rightDataPos').value, 10),
+      LeftDataSmart: document.getElementById('leftDataSmart').checked,
+      RightDataSmart: document.getElementById('rightDataSmart').checked,
+      DataBgColor: colorOf('dataBg'),
+      DataBorderColor: colorOf('dataBorder'),
+      DataTextColor: colorOf('dataText'),
+      DataActiveBgColor: colorOf('dataActiveBg'),
+      DataActiveBorderColor: colorOf('dataActiveBorder'),
+      DataActiveTextColor: colorOf('dataActiveText'),
+      TrackSwap: document.getElementById('trackSwap').checked,
+      TopMarker: document.getElementById('topMarker').checked,
+      TopMarkerColor: colorOf('topMarkerColor'),
+      HourBadgeColor: colorOf('hourBadgeColor'),
+      HourBadgeTextColor: colorOf('hourBadgeText'),
+      MinuteBadgeColor: colorOf('minBadgeColor'),
+      MinuteBadgeTextColor: colorOf('minBadgeText'),
+      UseSchedule: document.getElementById('useSched').checked,
+      InvertPins: document.getElementById('invertPins').checked,
+      MinuteBadge: document.getElementById('minuteBadge').checked,
+      MinuteIndicator: parseInt(document.getElementById('minIndicator').value, 10),
+      HourIndicator: parseInt(document.getElementById('hourIndicator').value, 10),
+      HourTrackType: parseInt(document.getElementById('hourTrackType').value, 10),
+      MinuteTrackType: parseInt(document.getElementById('minTrackType').value, 10),
+      HourTickPos: parseInt(document.getElementById('hourTickPos').value, 10),
+      HourBadgePos: parseInt(document.getElementById('hourBadgePos').value, 10),
+      MinuteBadgePos: parseInt(document.getElementById('minBadgePos').value, 10),
+      MinuteTickPos: parseInt(document.getElementById('minTickPos').value, 10),
+      HourTickWidth: Math.min(5, Math.max(1, parseInt(document.getElementById('hourTickWidth').value, 10) || 3)),
+      MinuteTickWidth: Math.min(5, Math.max(1, parseInt(document.getElementById('minTickWidth').value, 10) || 3)),
+      HourTrackWidth: Math.min(10, Math.max(1, parseInt(document.getElementById('hourTrackLineW').value, 10) || 3)),
+      MinuteTrackWidth: Math.min(10, Math.max(1, parseInt(document.getElementById('minTrackLineW').value, 10) || 3)),
+      HourCornerRadius: Math.min(15, Math.max(0, parseInt(document.getElementById('hourCornerRadius').value, 10) || 0)),
+      MinuteCornerRadius: Math.min(15, Math.max(0, parseInt(document.getElementById('minCornerRadius').value, 10) || 0)),
+      HourTrailLength: Math.min(400, Math.max(0, parseInt(document.getElementById('hourTrailLength').value, 10) || 0)),
+      MinuteTrailLength: Math.min(400, Math.max(0, parseInt(document.getElementById('minTrailLength').value, 10) || 0)),
+      HourTrailWidth: Math.min(30, Math.max(1, parseInt(document.getElementById('hourTrailWidth').value, 10) || 8)),
+      MinuteTrailWidth: Math.min(30, Math.max(1, parseInt(document.getElementById('minTrailWidth').value, 10) || 8)),
+      HourTrailTaper: document.getElementById('hourTrailTaper').checked,
+      MinuteTrailTaper: document.getElementById('minTrailTaper').checked,
+      HourIndicatorAbove: document.getElementById('hourIndAbove').checked,
+      MinuteIndicatorAbove: document.getElementById('minIndAbove').checked,
+      HourMajorTicks: document.getElementById('hourMajorTicks').checked,
+      HourMinorTicks: document.getElementById('hourMinorTicks').checked,
+      MinuteMajorTicks: document.getElementById('minMajorTicks').checked,
+      MinuteMinorTicks: document.getElementById('minMinorTicks').checked,
+      MinuteMinuteTicks: document.getElementById('minMinuteTicks').checked,
+      StepTarget: Math.min(50000, Math.max(1000, parseInt(document.getElementById('stepTarget').value, 10) || 10000)),
+      ShowSteps: document.getElementById('showSteps').checked,
+      RainColor: colorOf('rainColor'),
+      StepColor: colorOf('stepColor'),
+      NoonTop: document.getElementById('noonTop').checked,
+      TwelveHourDial: document.getElementById('twelveHour').checked,
+      GapAmount: parseInt(document.getElementById('gapAmount').value, 10),
+      TempUnit: document.getElementById('tempUnit').checked,
+      ShowBadge: document.getElementById('showBadge').checked,
+      ShowSunArc: document.getElementById('sunArc').checked,
+      SunArcWidth: Math.min(10, Math.max(3, parseInt(document.getElementById('sunArcWidth').value, 10) || 6)),
+      SunArcPos: parseInt(document.getElementById('sunArcPos').value, 10),
+      UsePhoneLocation: document.getElementById('usePhoneLoc').checked,
+      Schedule: schedule,
+      Latitude: document.getElementById('lat').value,
+      Longitude: document.getElementById('lon').value
+    };
+    if (!canSave) { return; }
+    var json = encodeURIComponent(JSON.stringify(payload));
+    if (returnTo) { location.href = returnTo + json; return; }
+    var status = document.getElementById('status');
+    status.textContent = 'Saving…';
+    fetch('/save?' + json)
+      .then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (t) {
+            // server replies with a traceback; surface its last line
+            throw new Error(t.replace(/<[^>]*>/g, '').trim().split('\n').pop());
+          });
+        }
+        status.textContent = 'Saved ✓ — emulator updated';
+        setTimeout(function () { status.textContent = ''; }, 4000);
+      })
+      .catch(function (e) { status.textContent = 'Save failed: ' + e.message; });
+  });
+</script>
+</body>
+</html>
